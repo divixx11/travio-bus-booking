@@ -1,0 +1,43 @@
+
+services:
+  database:
+    image: postgres:14
+    container_name: travio-postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: travio
+    ports:
+      - "5434:5432"
+    volumes:
+      - travio-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d travio"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build: ./travio-backend
+    env_file:
+      - ./travio-backend/.env
+    environment:
+      DB_HOST: database
+      DB_PORT: 5432
+      DB_NAME: travio
+    ports:
+      - "8000:8000"
+    depends_on:
+      database:
+        condition: service_healthy
+
+  frontend:
+    build: ./travio-frontend
+    ports:
+      - "5173:5173"
+    depends_on:
+      - backend
+
+volumes:
+  travio-postgres-data:
+    external: true
